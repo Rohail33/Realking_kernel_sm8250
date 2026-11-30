@@ -1,0 +1,5 @@
+# Experimental low-latency input / devfreq profile for Apollo (Mi 10T Pro)
+# Apply only on top of apollo_defconfig; values remain subject to device thermal limits.
+CONFIG_LOCALVERSION="~IranGamersKernel-Apollo-Gaming"
+CONFIG_SCHEDUTIL_UP_RATE_LIMIT=250
+CONFIG_DEVFREQ_INPUT_BOOST_DURATION_MS=96
