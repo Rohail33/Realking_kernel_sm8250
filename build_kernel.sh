@@ -110,13 +110,17 @@ fi
 
 make $KERNEL_DEFCONFIG O=out CC=clang
 
-# Apply Apollo gaming responsiveness defaults while preserving dynamic
-# frequency scaling and all platform thermal protections.
+# PUBG Mobile / Apollo gaming build profile:
+# - Use schedutil for responsive CPU frequency changes.
+# - Boost devfreq/DDR and input immediately on touch events.
+# - Keep existing CPU, GPU and thermal tables and limits intact.
 if [ "$device" = "apollo" ]; then
   scripts/config --file out/.config \
     --enable CPU_FREQ_DEFAULT_GOV_SCHEDUTIL \
     --disable CPU_FREQ_DEFAULT_GOV_PERFORMANCE \
-    --set-val DEVFREQ_INPUT_BOOST_DURATION_MS 100
+    --set-val DEVFREQ_INPUT_BOOST_DURATION_MS 100 \
+    --set-val DEVFREQ_WAKE_BOOST_DURATION_MS 1000 \
+    --set-val DEVFREQ_MSM_CPU_DDR_BW_BOOST_FREQ 3879
   make olddefconfig O=out CC=clang
 fi
 
