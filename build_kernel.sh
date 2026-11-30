@@ -110,11 +110,13 @@ fi
 
 make $KERNEL_DEFCONFIG O=out CC=clang
 
-# Use the scheduler-driven governor as Apollo's boot default. Keep the
-# device's existing CPU/GPU frequency tables and thermal protections intact.
+# Apply Apollo gaming responsiveness defaults while preserving dynamic
+# frequency scaling and all platform thermal protections.
 if [ "$device" = "apollo" ]; then
-  scripts/config --file out/.config --enable CPU_FREQ_DEFAULT_GOV_SCHEDUTIL \
-    --disable CPU_FREQ_DEFAULT_GOV_PERFORMANCE
+  scripts/config --file out/.config \
+    --enable CPU_FREQ_DEFAULT_GOV_SCHEDUTIL \
+    --disable CPU_FREQ_DEFAULT_GOV_PERFORMANCE \
+    --set-val DEVFREQ_INPUT_BOOST_DURATION_MS 100
   make olddefconfig O=out CC=clang
 fi
 
