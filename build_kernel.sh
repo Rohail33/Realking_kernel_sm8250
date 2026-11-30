@@ -109,10 +109,12 @@ fi
 # kernel-Compilation
 
 make $KERNEL_DEFCONFIG O=out CC=clang
-# Apollo gaming scheduler/devfreq defaults are built into the kernel, so they
-# apply system-wide after boot and do not depend on PUBG being foregrounded.
+# These Apollo defaults are compiled into the kernel configuration. They apply
+# system-wide after boot; they are not a PUBG-only runtime profile.
 if [ "$device" = "apollo" ]; then
-  scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/apollo_pubg_gaming.fragment
+  scripts/config --file out/.config --set-str LOCALVERSION "~IranGamersKernel-Apollo-Gaming"
+  scripts/config --file out/.config --set-val SCHEDUTIL_UP_RATE_LIMIT 250
+  scripts/config --file out/.config --set-val DEVFREQ_INPUT_BOOST_DURATION_MS 96
   make olddefconfig O=out CC=clang
 fi
 make -j$(nproc --all) O=out \
