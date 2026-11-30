@@ -1,23 +1,28 @@
-# پروفایل آزمایشی بازی Apollo (Mi 10T Pro)
+# شبکهٔ بازی در Apollo (Mi 10T Pro)
 
-این fragment برای ساخت کرنل Apollo در Android 12 / MIUI 14 تهیه شده است. هدف آن کمی سریع‌تر کردن واکنش schedutil و طولانی‌تر کردن boost فرکانس devfreq پس از رویداد ورودی است؛ پشتیبانی معمول دستهٔ PlayStation در پیکربندی اصلی حفظ می‌شود.
+این یادداشت تنظیمات شبکهٔ موجود در `apollo_defconfig` را برای PUBG توضیح می‌دهد. شبکهٔ کرنل نمی‌تواند پینگ سرور بازی یا کیفیت رادیویی را تضمین کند؛ بازی‌های آنلاین معمولاً از UDP استفاده می‌کنند، بنابراین تغییر الگوریتم TCP congestion control به‌تنهایی تأخیر ورودی/بازی را کم نمی‌کند.
 
-## اعمال در ساخت
+## آنچه از قبل در apollo_defconfig فعال است
 
-از ریشهٔ مخزن:
+- `CONFIG_TCP_CONG_BBR=y` و `CONFIG_TCP_CONG_BBR2=y`، با `CONFIG_DEFAULT_TCP_CONG="bbr2"`: BBR2 الگوریتم پیش‌فرض TCP در زمان ساخت است. این انتخاب فقط روی اتصال‌های TCP اثر دارد و لزوماً پروتکل ترافیک PUBG را تغییر نمی‌دهد.
+- `CONFIG_NET_SCH_FQ_CODEL=y`، `CONFIG_NET_SCH_DEFAULT=y` و `CONFIG_DEFAULT_FQ_CODEL=y`: پشتیبانی و مقدار پیش‌فرض fq_codel در کرنل فعال است. این Kconfig تضمین نمی‌کند که Android/MIUI در زمان اجرا برای هر رابط شبکه همین qdisc را انتخاب کند؛ سیاست vendor و ابزارهای userspace ممکن است آن را تعیین یا جایگزین کنند.
+- Wi-Fi و Bluetooth با درایورهای پلتفرم موجود فعال‌اند. این تغییرات درایور، firmware، توان رادیویی یا محدودیت حرارتی را دستکاری نمی‌کنند.
 
-```sh
-make apollo_defconfig O=out
-scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/apollo_pubg_gaming.fragment
-make olddefconfig O=out
-make -j"$(nproc)" O=out
-```
+این‌ها در تنظیمات پایهٔ `apollo_defconfig` از قبل وجود دارند؛ برای همین هیچ الگوریتم TCP یا qdisc تازه‌ای به‌صورت اجباری اضافه نشده است. اعمال کورکورانهٔ مقادیر sysctl، خاموش‌کردن power saving با دستورات عمومی، یا جایگزینی qdisc بدون مشاهدهٔ پیکربندی واقعی رابط می‌تواند اثر معکوس داشته باشد یا با سیاست‌های MIUI تداخل کند.
 
-سپس خروجی را مثل روال معمول همین مخزن بسته‌بندی کنید. این فایل fragment است و به‌تنهایی defconfig کامل نیست. برای بازگشت، دوباره `make apollo_defconfig O=out` اجرا کنید و fragment را ادغام نکنید.
+## توصیه‌های کم‌خطر برای تست
 
-## محدودیت‌ها و ایمنی
+1. در صورت پشتیبانی روتر و سیگنال خوب، به شبکهٔ Wi-Fi پنج گیگاهرتز متصل شو؛ در غیر این صورت اتصال پایدارتر را انتخاب کن.
+2. گوشی را نزدیک روتر نگه‌دار و هنگام بازی از دانلود/آپلود سنگین روی همان شبکه جلوگیری کن.
+3. یک‌بار با Wi-Fi و یک‌بار با دیتای موبایل پینگ و نوسان را در خود بازی مقایسه کن؛ نتیجه به ISP، مسیر سرور و ازدحام شبکه وابسته است.
+4. کنترلر DualSense از Bluetooth استفاده می‌کند؛ تأخیر کنترلر و تأخیر شبکه دو مسیر جدا هستند. شلوغی باند ۲٫۴ گیگاهرتز می‌تواند تداخل ایجاد کند، پس در صورت امکان Wi-Fi پنج گیگاهرتز را امتحان کن.
+5. محدودیت‌های حرارتی یا تنظیمات امنیتی شبکه را برای کاهش پینگ غیرفعال نکن.
 
-- تنظیمات defconfig در کرنل به‌تنهایی نمی‌توانند به PUBG اختصاص داده شوند؛ این دو مقدار روی workloadهای دیگر هم اثر می‌گذارند. برای پروفایل واقعاً محدود به یک اپ باید لایهٔ userspace/Game Turbo وجود داشته باشد.
-- این تغییرات تضمین حذف لگ یا تأخیر بلوتوث نیستند؛ تأخیر کنترلر به رادیو، firmware، سرویس Bluetooth، بازی و شرایط حرارتی هم وابسته است.
-- هیچ محدودیت حرارتی، حفاظت باتری، سیاست ضدتقلب یا شناسایی کنترلر تغییر نمی‌کند. فرکانس CPU/GPU به‌صورت اجباری روی حداکثر قفل نشده است.
-- این fragment روی دستگاه واقعی آزمایش یا کامپایل نشده است. پیش از فلش، defconfig نهایی و سازگاری ساخت را بررسی کنید و راه بازیابی/بازگردانی داشته باشید. اگر گوشی داغ شد یا ناپایدار شد، به defconfig اصلی برگردید.
+## منابع
+
+- Linux kernel networking documentation: https://www.kernel.org/doc/html/latest/networking/
+- Linux kernel FQ-CoDel documentation: https://www.kernel.org/doc/html/latest/scheduler/sched-fair.html (FQ-CoDel is a networking qdisc; runtime qdisc selection is managed separately by the networking stack/userspace.)
+- Android connectivity documentation: https://source.android.com/docs/core/connect
+- Linux kernel BBR source/documentation: https://github.com/google/bbr
+
+این مخزن با این تغییر مستندات، تنظیمات شبکهٔ `apollo_defconfig` را عوض نمی‌کند؛ هیچ تضمینی برای کاهش پینگ یا تأخیر پابجی وجود ندارد و تفاوت باید روی دستگاه و شبکهٔ واقعی سنجیده شود.
