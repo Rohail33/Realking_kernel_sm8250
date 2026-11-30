@@ -109,6 +109,15 @@ fi
 # kernel-Compilation
 
 make $KERNEL_DEFCONFIG O=out CC=clang
+
+# Use the scheduler-driven governor as Apollo's boot default. Keep the
+# device's existing CPU/GPU frequency tables and thermal protections intact.
+if [ "$device" = "apollo" ]; then
+  scripts/config --file out/.config --enable CPU_FREQ_DEFAULT_GOV_SCHEDUTIL \
+    --disable CPU_FREQ_DEFAULT_GOV_PERFORMANCE
+  make olddefconfig O=out CC=clang
+fi
+
 make -j$(nproc --all) O=out \
   CC=clang \
   ARCH=arm64 \
